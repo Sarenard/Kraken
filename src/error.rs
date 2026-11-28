@@ -2,7 +2,7 @@ use std::{fmt, io, path::PathBuf};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub struct GoalDiagnostic {
     pub hypotheses: Vec<(String, String)>,
     pub conclusion: String,

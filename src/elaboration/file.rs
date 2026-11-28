@@ -1,4 +1,7 @@
-use std::{cmp::Reverse, io::Write};
+use std::{
+    cmp::Reverse,
+    io::{self, Write},
+};
 
 use crate::error::{Error, GoalDiagnostic, Result};
 use crate::kernel::{
@@ -11,23 +14,60 @@ use crate::syntax::{Statement, Tactic};
 use super::resolve::resolve;
 use super::tactic::{ProofGoal, first_goal, handle_tactic, open_goals};
 
+#[derive(serde::Serialize)]
+pub(crate) struct ProofState {
+    theorem: String,
+    goals: Vec<GoalDiagnostic>,
+}
+
 pub(crate) fn check_file(
     statements: Vec<Statement>,
     out: &mut impl Write,
     show_witnesses: bool,
 ) -> Result<()> {
+    elaborate_file(statements, out, show_witnesses, false).map(|_| ())
+}
+
+pub(crate) fn proof_state(statements: Vec<Statement>) -> Result<Option<ProofState>> {
+    elaborate_file(statements, &mut io::sink(), false, true)
+}
+
+fn elaborate_file(
+    statements: Vec<Statement>,
+    out: &mut impl Write,
+    show_witnesses: bool,
+    prefix: bool,
+) -> Result<Option<ProofState>> {
     let mut statements = statements.into_iter();
     let mut ctx = Context::default();
 
     while let Some(statement) = statements.next() {
         match statement {
             Statement::Theorem(name, ty) => {
-                let Some(Statement::Proof(proof)) = statements.next() else {
-                    return Err(Error::failure("Theorem without proof attached"));
+                let (tactics, complete) = match statements.next() {
+                    Some(Statement::Proof { tactics, complete }) => (tactics, complete),
+                    None if prefix => {
+                        check_is_type(&ctx, &resolve(&ctx, &ty, None))?;
+                        return Ok(None);
+                    }
+                    _ => return Err(Error::failure("Theorem without proof attached")),
                 };
                 let ty = resolve(&ctx, &ty, None);
                 check_is_type(&ctx, &ty)?;
-                let witness = elaborate_proof(&ctx, &name, &ty, &proof)?;
+                let witness = elaborate_proof(&ctx, &ty, &tactics)?;
+                let goals = open_goals(&ctx, &witness);
+                if !complete {
+                    return Ok(Some(ProofState {
+                        theorem: name,
+                        goals: goals.iter().map(goal_diagnostic).collect(),
+                    }));
+                }
+                if !goals.is_empty() {
+                    return Err(Error::UnsolvedGoals {
+                        theorem: name,
+                        goals: goals.iter().map(goal_diagnostic).collect(),
+                    });
+                }
                 register_theorem(&mut ctx, name.clone(), ty, &witness)?;
                 writeln!(out, "ok     {name}")?;
                 if show_witnesses {
@@ -35,7 +75,9 @@ pub(crate) fn check_file(
                     writeln!(out, "  {}", display_term(&witness, ctx.inductives()))?;
                 }
             }
-            Statement::Proof(_) => return Err(Error::failure("Proof without theorem attached")),
+            Statement::Proof { .. } => {
+                return Err(Error::failure("Proof without theorem attached"));
+            }
             Statement::Inductive(inductive) => {
                 let name = inductive.name;
                 let arity = resolve(&ctx, &inductive.arity, None);
@@ -59,23 +101,16 @@ pub(crate) fn check_file(
         }
     }
 
-    Ok(())
+    Ok(None)
 }
 
-fn elaborate_proof(ctx: &Context, name: &str, theorem: &Expr, tactics: &[Tactic]) -> Result<Expr> {
+fn elaborate_proof(ctx: &Context, theorem: &Expr, tactics: &[Tactic]) -> Result<Expr> {
     let mut witness: Expr = Term::Goal(0, theorem.clone()).into();
     let mut next_id = 1;
     for tactic in tactics {
         let goal = first_goal(ctx, &witness)
             .ok_or_else(|| Error::failure("Tactic when no goal remaining"))?;
         witness = handle_tactic(&goal, &witness, tactic, &mut next_id)?;
-    }
-    let goals = open_goals(ctx, &witness);
-    if !goals.is_empty() {
-        return Err(Error::UnsolvedGoals {
-            theorem: name.to_owned(),
-            goals: goals.iter().map(goal_diagnostic).collect(),
-        });
     }
     Ok(witness)
 }

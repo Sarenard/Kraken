@@ -2,12 +2,19 @@ WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
 COMMENT    = _{ "(*" ~ (COMMENT | !("(*" | "*)") ~ ANY)* ~ "*)" }
 
 file = _{ SOI ~ statement* ~ EOI }
+file_prefix = _{ SOI ~ statement* ~ open_proof? ~ unfinished ~ EOI }
 statement = _{ theorem | definition | inductive | proof }
 
 theorem     = { theorem_keyword ~ binding ~ "." }
 definition  = { definition_keyword ~ binding ~ ":=" ~ term ~ "." }
 inductive   = { inductive_keyword ~ binding ~ ":=" ~ ("|" ~ binding)* ~ "." }
 proof       = { "Proof" ~ "." ~ tactic* ~ ("Qed" | "Meow") ~ "." }
+open_proof  = { "Proof" ~ "." ~ tactic* }
+
+// A line boundary can cut a command or a nested comment in half. A dot
+// outside a comment still requires the preceding command to parse.
+unfinished = @{ (!("." | "(*") ~ ANY | unfinished_comment)* }
+unfinished_comment = _{ "(*" ~ (unfinished_comment | !("(*" | "*)") ~ ANY)* ~ ("*)" | EOI) }
 
 tactic       = { (rewrite_keyword ~ identifier ~ with ~ identifier | name_tactic ~ identifier | term_tactic ~ term | simple_tactic) ~ "." }
 name_tactic   = @{ ("intro" | "apply" | "induction") ~ !identifier_char }

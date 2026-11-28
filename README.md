@@ -13,3 +13,9 @@ Run the tests
 ```bash
 cargo test
 ```
+
+## Installer ou réinstaller l’extension
+
+```bash
+cargo build && code --install-extension "$(python3 editors/vscode/package_vsix.py)" --force
+```

@@ -47,7 +47,10 @@ pub(crate) enum Tactic {
 #[derive(Debug)]
 pub(crate) enum Statement {
     Theorem(String, Expr),
-    Proof(Vec<Tactic>),
+    Proof {
+        tactics: Vec<Tactic>,
+        complete: bool,
+    },
     Inductive(Inductive),
     Definition(String, Expr, Expr),
 }

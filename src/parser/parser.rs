@@ -14,7 +14,15 @@ use crate::{
 struct ProofParser;
 
 pub(crate) fn parse_statements(input: &str) -> Result<Vec<Statement>> {
-    let pairs = ProofParser::parse(Rule::file, input).map_err(|error| {
+    parse(Rule::file, input)
+}
+
+pub(crate) fn parse_prefix(input: &str) -> Result<Vec<Statement>> {
+    parse(Rule::file_prefix, input)
+}
+
+fn parse(rule: Rule, input: &str) -> Result<Vec<Statement>> {
+    let pairs = ProofParser::parse(rule, input).map_err(|error| {
         let (line, column) = match error.line_col {
             LineColLocation::Pos(start) | LineColLocation::Span(start, _) => start,
         };
@@ -25,7 +33,7 @@ pub(crate) fn parse_statements(input: &str) -> Result<Vec<Statement>> {
         }
     })?;
     Ok(pairs
-        .filter(|pair| pair.as_rule() != Rule::EOI)
+        .filter(|pair| !matches!(pair.as_rule(), Rule::EOI | Rule::unfinished))
         .map(statement)
         .collect())
 }
@@ -33,8 +41,11 @@ pub(crate) fn parse_statements(input: &str) -> Result<Vec<Statement>> {
 fn statement(pair: Pair<'_, Rule>) -> Statement {
     let rule = pair.as_rule();
     let mut parts = pair.into_inner();
-    if rule == Rule::proof {
-        return Statement::Proof(parts.map(tactic).collect());
+    if matches!(rule, Rule::proof | Rule::open_proof) {
+        return Statement::Proof {
+            tactics: parts.map(tactic).collect(),
+            complete: rule == Rule::proof,
+        };
     }
     take(&mut parts); // Declaration keyword.
     let (name, ty) = binding(take(&mut parts));
@@ -152,7 +163,7 @@ mod tests {
             "(* outer (* nested *) *) Theorem id : Type.\nProof. (* comment *) exact Type. Meow.";
         assert!(matches!(
             parse_statements(source).unwrap().as_slice(),
-            [Statement::Theorem(..), Statement::Proof(tactics)]
+            [Statement::Theorem(..), Statement::Proof { tactics, complete: true }]
                 if matches!(tactics.as_slice(), [Tactic::Exact(term)] if matches!(term.as_ref(), Term::Type))
         ));
         assert!(parse_statements("(* outer (* nested *)").is_err());

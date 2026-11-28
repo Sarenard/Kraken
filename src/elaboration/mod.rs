@@ -6,4 +6,4 @@ mod rewrite;
 mod tactic;
 mod unification;
 
-pub(crate) use file::check_file;
+pub(crate) use file::{check_file, proof_state};

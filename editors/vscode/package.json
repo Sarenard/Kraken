@@ -1,0 +1,74 @@
+{
+  "name": "kraken-proof",
+  "displayName": "Kraken Proof",
+  "description": "Step through Kraken proofs and inspect their goals.",
+  "version": "0.1.1",
+  "publisher": "kraken-local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "kraken",
+        "aliases": ["Kraken"],
+        "extensions": [".8pus"]
+      }
+    ],
+    "commands": [
+      {
+        "command": "kraken.nextCommand",
+        "title": "Next Command",
+        "category": "Kraken",
+        "enablement": "editorLangId == kraken"
+      },
+      {
+        "command": "kraken.previousCommand",
+        "title": "Previous Command",
+        "category": "Kraken",
+        "enablement": "editorLangId == kraken"
+      },
+      {
+        "command": "kraken.runToCursor",
+        "title": "Run to Cursor",
+        "category": "Kraken",
+        "enablement": "editorLangId == kraken"
+      },
+      {
+        "command": "kraken.reset",
+        "title": "Reset Progress",
+        "category": "Kraken",
+        "enablement": "editorLangId == kraken"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "kraken.nextCommand",
+        "key": "ctrl+down",
+        "when": "editorTextFocus && editorLangId == kraken"
+      },
+      {
+        "command": "kraken.previousCommand",
+        "key": "ctrl+up",
+        "when": "editorTextFocus && editorLangId == kraken"
+      }
+    ],
+    "configuration": {
+      "title": "Kraken",
+      "properties": {
+        "kraken.executablePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Path to the Kraken executable, absolute or relative to the workspace folder. When empty, Kraken looks for a workspace Cargo build, then for kraken on PATH."
+        }
+      }
+    }
+  }
+}
