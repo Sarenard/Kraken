@@ -1,0 +1,90 @@
+Inductive N : Type := | Zero : N | Succ : N -> N.
+Inductive Eq : forall A : Type, A -> A -> Type :=
+    | Refl : forall A : Type, forall x : A, Eq A x x.
+
+Definition Equality : N -> N -> Type := Eq N.
+
+Theorem indexed_induction : forall n : N, forall m : N, Equality n m -> Eq N m n.
+Proof.
+    intro n.
+    intro m.
+    intro e.
+    simpl.
+    induction e.
+    apply Refl.
+Qed.
+
+Inductive Even : N -> Type :=
+    | EvenZero : Even Zero
+    | EvenSucc : forall n : N, Even n -> Even (Succ (Succ n)).
+
+Theorem recursive_index : forall n : N, Even n -> Even n.
+Proof.
+    intro n.
+    intro e.
+    induction e.
+    exact EvenZero.
+    intro k.
+    intro previous.
+    intro ih.
+    exact EvenSucc k ih.
+Qed.
+
+Theorem dependent_hypothesis : forall n : N, forall e : Eq N n n, Eq (Eq N n n) e e.
+Proof.
+    intro n.
+    intro e.
+    induction n.
+    intro base.
+    exact Refl (Eq N Zero Zero) base.
+    intro k.
+    intro ih.
+    intro step_proof.
+    exact Refl (Eq N (Succ k) (Succ k)) step_proof.
+Qed.
+
+Theorem available_hypothesis : forall n : N, Eq N n Zero -> Eq N n Zero.
+Proof.
+    intro n.
+    intro h.
+    induction n.
+    intro base.
+    exact base.
+    intro k.
+    intro ih.
+    intro step_proof.
+    exact step_proof.
+Qed.
+
+Theorem shadowed_subject : forall n : N, forall n : N, Eq N n n.
+Proof.
+    intro n.
+    induction n.
+    intro m.
+    exact Refl N m.
+    intro k.
+    intro ih.
+    intro m.
+    exact Refl N m.
+Qed.
+
+Inductive Tree : Type := | Leaf : Tree | Node : (N -> Tree) -> Tree.
+
+Theorem functional_induction : Tree -> N.
+Proof.
+    intro t.
+    induction t.
+    exact Zero.
+    intro children.
+    intro ih.
+    exact ih Zero.
+Qed.
+
+Inductive Empty : Type := .
+
+Theorem empty_induction : forall A : Type, Empty -> A.
+Proof.
+    intro A.
+    intro e.
+    induction e.
+Qed.

@@ -1,4 +1,5 @@
 mod file;
+mod induction;
 mod resolve;
 mod tactic;
 mod unification;

@@ -8,7 +8,7 @@ pub(crate) use context::Context;
 pub(crate) use inductive::register_inductive;
 pub(crate) use reduction::{beta_step, equiv, reduce, whnf};
 pub(crate) use term::{
-    Expr, InductiveType, Term, apply, display_term, free_and_bound, fresh_name, replace,
-    variable_names,
+    Binding, Expr, InductiveType, Term, alpha, application_spine, apply, display_term,
+    free_and_bound, fresh_name, replace, variable_names,
 };
 pub(crate) use typing::{check_is_type, register_definition, register_theorem, typecheck};

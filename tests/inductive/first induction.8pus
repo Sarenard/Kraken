@@ -43,14 +43,11 @@ Qed.
 
 Theorem add_n_zero : forall n : N, eq N (add n Zero) n.
 Proof.
-    exact (
-        fun (n : N) =>
-        N_rec
-        (fun (k : N) => eq N (add k Zero) k)
-        (refl N Zero)
-        (fun (k : N) (ih : eq N (add k Zero) k) =>
-            succ_congr (add k Zero) k ih
-        )
-        n
-    ).
+    intro n.
+    induction n.
+    apply refl.
+    intro k.
+    intro ih.
+    apply succ_congr.
+    exact ih.
 Qed.

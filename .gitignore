@@ -25,3 +25,6 @@ rustc-ice-*.txt
 
 # Local proof fixture
 /tests/temp.8pus
+
+# local things for development
+/tests/local

@@ -24,6 +24,10 @@ pub(crate) struct Context {
 }
 
 impl Context {
+    pub fn locals(&self) -> &[Binding] {
+        &self.locals
+    }
+
     pub fn local_type(&self, name: &str) -> Option<&Expr> {
         self.locals
             .iter()

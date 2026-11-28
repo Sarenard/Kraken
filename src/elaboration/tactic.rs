@@ -5,6 +5,7 @@ use crate::kernel::{
 };
 use crate::syntax::Tactic;
 
+use super::induction::induction_tactic;
 use super::resolve::resolve;
 use super::unification::Substitution;
 
@@ -32,7 +33,7 @@ pub fn first_goal(ctx: &Context, term: &Term) -> Option<ProofGoal> {
     }
 }
 
-fn hole(ty: Expr, next_id: &mut usize) -> Expr {
+pub(super) fn hole(ty: Expr, next_id: &mut usize) -> Expr {
     let id = *next_id;
     *next_id += 1;
     Goal(id, ty).into()
@@ -97,14 +98,7 @@ fn elaborate_tactic(goal: &ProofGoal, tactic: &Tactic, next_id: &mut usize) -> R
         }
         Tactic::Simpl => Goal(goal.id, reduce(ctx, ty.clone())?).into(),
         Tactic::Step => Goal(goal.id, beta_step(ctx, ty)?.unwrap_or_else(|| ty.clone())).into(),
-        Tactic::Induction(name) => {
-            if ctx.lookup(name).is_none() {
-                return Err(Error::UnknownHypothesis(name.to_owned()));
-            }
-            return Err(Error::failure(format!(
-                "Use the recursor directly to prove induction on {name}"
-            )));
-        }
+        Tactic::Induction(name) => induction_tactic(ctx, name, ty, next_id)?,
     };
     Ok(next)
 }
