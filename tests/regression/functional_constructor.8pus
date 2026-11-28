@@ -1,0 +1,15 @@
+Inductive N : Type := | Zero : N | Succ : N -> N.
+Inductive Tree : Type := | Leaf : Tree | Node : (N -> Tree) -> Tree.
+Inductive eq : forall A : Type, A -> A -> Type :=
+    | refl : forall A : Type, forall x : A, eq A x x.
+
+Definition depth : Tree -> N :=
+    Tree_rec
+        (fun (t : Tree) => N)
+        Zero
+        (fun (children : N -> Tree) (ih : N -> N) => Succ (ih Zero)).
+
+Theorem depth_test : eq N (depth (Node (fun (n : N) => Leaf))) (Succ Zero).
+Proof.
+    apply refl.
+Qed.

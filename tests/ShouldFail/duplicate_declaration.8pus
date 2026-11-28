@@ -1,0 +1,2 @@
+Definition A : Type := Type.
+Definition A : Type := A.

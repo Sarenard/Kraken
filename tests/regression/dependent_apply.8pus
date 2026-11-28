@@ -1,0 +1,22 @@
+Inductive N : Type := | Zero : N.
+
+Theorem dependent_apply : (forall A : Type, A -> N) -> N.
+Proof.
+    intro f.
+    apply f.
+    exact N.
+    exact Zero.
+Qed.
+
+Theorem scoped_apply : forall A : Type, forall B : Type,
+    (forall X : Type, (forall A : Type, X -> X) -> B) -> B.
+Proof.
+    intro A.
+    intro B.
+    intro f.
+    apply f.
+    exact A.
+    intro C.
+    intro a.
+    exact a.
+Qed.

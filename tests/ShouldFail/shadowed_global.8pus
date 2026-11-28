@@ -1,0 +1,7 @@
+Definition A : Type := Type.
+
+Theorem shadowed_global : forall A : Type, A.
+Proof.
+    intro A.
+    exact Type.
+Qed.

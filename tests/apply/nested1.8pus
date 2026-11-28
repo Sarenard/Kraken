@@ -1,0 +1,12 @@
+Theorem easyimpl : forall A : Type, forall B : Type, forall C : Type, (A -> B) -> (B -> C) -> A -> C.
+Proof.
+    intro a.
+    intro b.
+    intro c.
+    intro f1.
+    intro f2.
+    intro x.
+    apply f2.
+    apply f1.
+    exact x.
+Qed.

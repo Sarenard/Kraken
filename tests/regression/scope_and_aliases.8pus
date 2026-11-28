@@ -1,0 +1,15 @@
+Definition A : Type := Type.
+
+Theorem shadowing : forall A : Type, A -> (forall B : Type, A).
+Proof.
+    exact (fun (A : Type) (x : A) (A : Type) => x).
+Qed.
+
+Definition Identity : Type := forall A : Type, A -> A.
+
+Theorem identity : Identity.
+Proof.
+    intro A.
+    intro x.
+    exact x.
+Qed.

@@ -1,0 +1,4 @@
+Theorem erased_argument : Type.
+Proof.
+    exact (fun (x : Type) => Type) unknown.
+Qed.
