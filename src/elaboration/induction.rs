@@ -1,9 +1,10 @@
 use crate::error::{Error, Result};
 use crate::kernel::{
-    Binding, Context, Expr, Term, alpha, application_spine, apply, free_and_bound, fresh_name,
-    replace, typecheck, variable_names, whnf,
+    Binding, Context, Expr, Term, alpha, application_spine, apply, fresh_name, replace, typecheck,
+    variable_names, whnf,
 };
 
+use super::abstraction::abstract_terms;
 use super::tactic::hole;
 
 use Term::*;
@@ -98,7 +99,7 @@ fn induction_motive(
     // abstract those indices too, or keep all indices fixed to typecheck.
     for patterns in [&variable_patterns[..], &index_patterns[..], &[]] {
         let patterns = [std::slice::from_ref(&subject_pattern), patterns].concat();
-        let (body, generalized) = generalize(ctx.locals(), goal, patterns, taken.clone());
+        let (body, generalized) = generalize(ctx.locals(), goal, patterns, taken.clone())?;
         let motive = binders.iter().rev().fold(body, |body, (name, domain)| {
             Func(name.clone(), domain.clone(), body).into()
         });
@@ -125,14 +126,15 @@ fn generalize(
     goal: &Expr,
     mut patterns: Vec<(Expr, Expr)>,
     mut taken: Vec<String>,
-) -> (Expr, Vec<Expr>) {
+) -> Result<(Expr, Vec<Expr>)> {
+    let equivalent = |a: &Expr, b: &Expr| Ok(alpha(a, b));
     let mut dependent = Vec::new();
     for (name, ty) in locals {
         let var = Term::var(name);
         if name == "_" || patterns.iter().any(|(original, _)| *original == var) {
             continue;
         }
-        let abstracted = abstract_terms(ty, &patterns, &mut Vec::new());
+        let abstracted = abstract_terms(ty, &patterns, equivalent)?;
         if abstracted != *ty {
             let fresh = fresh_binder(name, &mut taken);
             patterns.push((var.clone(), Term::var(&fresh)));
@@ -140,7 +142,7 @@ fn generalize(
         }
     }
 
-    let body = abstract_terms(goal, &patterns, &mut Vec::new());
+    let body = abstract_terms(goal, &patterns, equivalent)?;
     let body = dependent.iter().rev().fold(body, |body, (_, name, ty)| {
         Term::pi(name.clone(), ty.clone(), body)
     });
@@ -148,30 +150,5 @@ fn generalize(
         .into_iter()
         .map(|(original, _, _)| original)
         .collect();
-    (body, arguments)
-}
-
-fn abstract_terms(term: &Expr, patterns: &[(Expr, Expr)], bound: &mut Vec<String>) -> Expr {
-    for (original, var) in patterns {
-        if alpha(term, original)
-            && free_and_bound(original)
-                .0
-                .iter()
-                .all(|name| !bound.iter().any(|binder| binder == name))
-        {
-            return var.clone();
-        }
-    }
-    if let Pi(name, domain, body) | Func(name, domain, body) = term.as_ref() {
-        let domain = abstract_terms(domain, patterns, bound);
-        bound.push(name.clone());
-        let body = abstract_terms(body, patterns, bound);
-        bound.pop();
-        return if matches!(term.as_ref(), Pi(..)) {
-            Pi(name.clone(), domain, body).into()
-        } else {
-            Func(name.clone(), domain, body).into()
-        };
-    }
-    term.map_children(|child| abstract_terms(child, patterns, bound))
+    Ok((body, arguments))
 }

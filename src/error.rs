@@ -3,6 +3,12 @@ use std::{fmt, io, path::PathBuf};
 pub type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug)]
+pub struct GoalDiagnostic {
+    pub hypotheses: Vec<(String, String)>,
+    pub conclusion: String,
+}
+
+#[derive(Debug)]
 pub enum Error {
     Syntax {
         line: usize,
@@ -12,6 +18,10 @@ pub enum Error {
     Failure(String),
     Type,
     UnexpectedGoal,
+    UnsolvedGoals {
+        theorem: String,
+        goals: Vec<GoalDiagnostic>,
+    },
     Unbound(String),
     UnknownHypothesis(String),
     File {
@@ -49,6 +59,20 @@ impl fmt::Display for Error {
             Self::Failure(message) => f.write_str(message),
             Self::Type => f.write_str("Type mismatch"),
             Self::UnexpectedGoal => f.write_str("Proof contains an unresolved goal"),
+            Self::UnsolvedGoals { theorem, goals } => {
+                let count = goals.len();
+                let noun = if count == 1 { "goal" } else { "goals" };
+                write!(f, "{theorem} has {count} unsolved {noun}")?;
+                for (index, goal) in goals.iter().enumerate() {
+                    write!(f, "\n\nGoal {} of {count}\n\n", index + 1)?;
+                    for (name, ty) in &goal.hypotheses {
+                        writeln!(f, "  {name} : {ty}")?;
+                    }
+                    writeln!(f, "  ============================")?;
+                    write!(f, "  {}", goal.conclusion)?;
+                }
+                Ok(())
+            }
             Self::Unbound(name) => write!(f, "Unbound variable {name}"),
             Self::UnknownHypothesis(name) => write!(f, "Unknown hypothesis {name}"),
             Self::File { path, source } => {

@@ -11,4 +11,4 @@ pub(crate) use term::{
     Binding, Expr, InductiveType, Term, alpha, application_spine, apply, display_term,
     free_and_bound, fresh_name, replace, variable_names,
 };
-pub(crate) use typing::{check_is_type, register_definition, register_theorem, typecheck};
+pub(crate) use typing::{check_is_type, infer, register_definition, register_theorem, typecheck};

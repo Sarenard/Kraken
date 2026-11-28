@@ -41,6 +41,7 @@ pub(crate) enum Tactic {
     Simpl,
     Step,
     Induction(String),
+    Rewrite(String, String),
 }
 
 #[derive(Debug)]

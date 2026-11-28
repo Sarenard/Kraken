@@ -51,6 +51,13 @@ impl Context {
         self.global(name)?.value.as_ref()
     }
 
+    pub fn definitions(&self) -> impl Iterator<Item = (&str, &Expr)> {
+        self.globals
+            .declarations
+            .iter()
+            .filter_map(|decl| Some((decl.name.as_str(), decl.value.as_ref()?)))
+    }
+
     pub fn lookup(&self, name: &str) -> Option<&Expr> {
         self.local_type(name).or_else(|| self.global_type(name))
     }

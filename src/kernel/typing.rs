@@ -48,7 +48,7 @@ pub(crate) fn typecheck(ctx: &Context, term: &Expr, ty: &Expr) -> Result<()> {
     }
 }
 
-fn infer(ctx: &Context, term: &Expr) -> Result<Expr> {
+pub(crate) fn infer(ctx: &Context, term: &Expr) -> Result<Expr> {
     // Inspect the term before reducing. Conversion may reduce types after
     // inference, but must not erase arguments or branches before checking them.
     let ty = match term.as_ref() {

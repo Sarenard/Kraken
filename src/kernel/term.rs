@@ -94,6 +94,7 @@ impl fmt::Display for Term {
 pub fn display_term(term: &Term, inductives: &[InductiveType]) -> String {
     fn precedence(term: &Term) -> u8 {
         match term {
+            Recursor(_, args) | Constructor(_, _, args) if !args.is_empty() => 5,
             Var(_) | Global(_) | Type | Inductive(_) | Recursor(..) | Constructor(..)
             | Goal(..) | Mvar(_) => 10,
             App(..) => 5,
@@ -149,7 +150,7 @@ pub fn display_term(term: &Term, inductives: &[InductiveType]) -> String {
         Pi(name, a, b) if name == "_" => {
             format!("{} -> {}", parenthesize(a, true), parenthesize(b, false))
         }
-        Pi(name, a, b) => format!("({name} : {}) -> {}", show(a), parenthesize(b, false)),
+        Pi(name, a, b) => format!("forall {name} : {}, {}", show(a), parenthesize(b, false)),
         Func(name, a, b) => format!("fun ({name} : {}) => {}", show(a), show(b)),
         App(a, b) => format!("{} {}", parenthesize(a, false), parenthesize(b, true)),
     }

@@ -36,7 +36,6 @@ fn statement(pair: Pair<'_, Rule>) -> Statement {
     if rule == Rule::proof {
         return Statement::Proof(parts.map(tactic).collect());
     }
-
     take(&mut parts); // Declaration keyword.
     let (name, ty) = binding(take(&mut parts));
     match rule {
@@ -57,6 +56,12 @@ fn tactic(pair: Pair<'_, Rule>) -> Tactic {
         "intro" => Tactic::Intro(take(&mut parts).as_str().to_owned()),
         "apply" => Tactic::Apply(take(&mut parts).as_str().to_owned()),
         "induction" => Tactic::Induction(take(&mut parts).as_str().to_owned()),
+        "rewrite" => {
+            let proof = take(&mut parts).as_str().to_owned();
+            take(&mut parts); // with keyword.
+            let transport = take(&mut parts).as_str().to_owned();
+            Tactic::Rewrite(proof, transport)
+        }
         "exact" => Tactic::Exact(term(take(&mut parts))),
         "cut" => Tactic::Cut(term(take(&mut parts))),
         "trivial" => Tactic::Trivial,

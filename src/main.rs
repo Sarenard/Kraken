@@ -18,11 +18,17 @@ use error::{Error, Result};
 struct Cli {
     /// Path to the proof file
     file: PathBuf,
+    /// Print the proof term for each checked theorem
+    #[arg(long)]
+    show_witnesses: bool,
 }
 
-fn run(path: PathBuf, out: &mut impl Write) -> Result<()> {
-    let content = fs::read_to_string(&path).map_err(|source| Error::File { path, source })?;
-    elaboration::check_file(parser::parse_statements(&content)?, out)?;
+fn run(cli: Cli, out: &mut impl Write) -> Result<()> {
+    let content = fs::read_to_string(&cli.file).map_err(|source| Error::File {
+        path: cli.file,
+        source,
+    })?;
+    elaboration::check_file(parser::parse_statements(&content)?, out, cli.show_witnesses)?;
     out.flush()?;
     Ok(())
 }
@@ -30,7 +36,7 @@ fn run(path: PathBuf, out: &mut impl Write) -> Result<()> {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let mut out = io::stdout().lock();
-    match run(cli.file, &mut out) {
+    match run(cli, &mut out) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             let _ = out.flush();

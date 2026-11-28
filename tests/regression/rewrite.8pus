@@ -1,0 +1,40 @@
+Inductive N : Type := | Zero : N | Succ : N -> N.
+Inductive Same : N -> N -> Type :=
+    | same_refl : forall x : N, Same x x.
+
+Theorem same_transport : forall x : N, forall y : N,
+    Same x y -> forall P : N -> Type, P y -> P x.
+Proof.
+    intro x. intro y. intro p.
+    induction p.
+    intro z. intro P. intro h.
+    exact h.
+Qed.
+
+Definition SameAlias : N -> N -> Type := Same.
+
+Theorem rewrite_simplified : forall n : N, SameAlias Zero n -> Same (Succ Zero) (Succ n).
+Proof.
+    intro n. intro p.
+    simpl.
+    rewrite p with same_transport.
+    apply same_refl.
+Qed.
+
+Theorem rewrite_under_binders : forall x : N, forall y : N, Same x y ->
+    Same (Succ x) (Succ x) -> forall x : N, forall y : N, Same x x.
+Proof.
+    intro x. intro y. intro p.
+    rewrite p with same_transport.
+    intro h. intro a. intro b.
+    exact same_refl a.
+Qed.
+
+Theorem rewrite_without_capture : forall x : N, forall y : N, Same x y ->
+    forall y : N, Same (Succ x) (Succ x).
+Proof.
+    intro x. intro y. intro p.
+    rewrite p with same_transport.
+    intro z.
+    exact same_refl (Succ y).
+Qed.

@@ -9,7 +9,7 @@ definition  = { definition_keyword ~ binding ~ ":=" ~ term ~ "." }
 inductive   = { inductive_keyword ~ binding ~ ":=" ~ ("|" ~ binding)* ~ "." }
 proof       = { "Proof" ~ "." ~ tactic* ~ ("Qed" | "Meow") ~ "." }
 
-tactic       = { (name_tactic ~ identifier | term_tactic ~ term | simple_tactic) ~ "." }
+tactic       = { (rewrite_keyword ~ identifier ~ with ~ identifier | name_tactic ~ identifier | term_tactic ~ term | simple_tactic) ~ "." }
 name_tactic   = @{ ("intro" | "apply" | "induction") ~ !identifier_char }
 term_tactic   = @{ ("exact" | "cut") ~ !identifier_char }
 simple_tactic = @{ ("trivial" | "simpl" | "step") ~ !identifier_char }
@@ -29,6 +29,8 @@ theorem_keyword    = @{ "Theorem" ~ !identifier_char }
 definition_keyword = @{ "Definition" ~ !identifier_char }
 inductive_keyword  = @{ "Inductive" ~ !identifier_char }
 forall_keyword     = @{ "forall" ~ !identifier_char }
+rewrite_keyword    = @{ "rewrite" ~ !identifier_char }
+with               = @{ "with" ~ !identifier_char }
 
 identifier = @{ !reserved ~ ASCII_ALPHA ~ identifier_char* }
 identifier_char = _{ ASCII_ALPHANUMERIC | "_" }

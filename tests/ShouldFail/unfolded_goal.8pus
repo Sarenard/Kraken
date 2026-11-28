@@ -1,0 +1,18 @@
+Inductive N : Type := | Zero : N | Succ : N -> N.
+Inductive eq : forall A : Type, A -> A -> Type :=
+    | refl : forall A : Type, forall x : A, eq A x x.
+
+Definition add : N -> N -> N :=
+    N_rec
+        (fun (n : N) => N -> N)
+        (fun (m : N) => m)
+        (fun (n : N) (rec : N -> N) (m : N) => Succ (rec m)).
+
+Theorem pending : forall n : N,
+    (forall a : N, forall b : N, eq N a b -> eq N (Succ a) (Succ b)) ->
+    eq N (add (Succ n) Zero) (Succ n).
+Proof.
+    intro n.
+    intro congr.
+    apply congr.
+Qed.

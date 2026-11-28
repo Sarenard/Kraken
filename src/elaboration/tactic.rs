@@ -1,3 +1,5 @@
+use std::{collections::HashSet, ops::ControlFlow};
+
 use crate::error::{Error, Result};
 use crate::kernel::{
     Context, Expr, Term, apply, beta_step, check_is_type, equiv, fresh_name, reduce, replace,
@@ -7,6 +9,7 @@ use crate::syntax::Tactic;
 
 use super::induction::induction_tactic;
 use super::resolve::resolve;
+use super::rewrite::rewrite_tactic;
 use super::unification::Substitution;
 
 use Term::*;
@@ -18,18 +21,51 @@ pub struct ProofGoal {
 }
 
 pub fn first_goal(ctx: &Context, term: &Term) -> Option<ProofGoal> {
+    match visit_goals(ctx, term, &mut HashSet::new(), &mut ControlFlow::Break) {
+        ControlFlow::Break(goal) => Some(goal),
+        ControlFlow::Continue(()) => None,
+    }
+}
+
+pub(super) fn open_goals(ctx: &Context, term: &Term) -> Vec<ProofGoal> {
+    let mut goals = Vec::new();
+    let _: ControlFlow<()> = visit_goals(ctx, term, &mut HashSet::new(), &mut |goal| {
+        goals.push(goal);
+        ControlFlow::Continue(())
+    });
+    goals
+}
+
+fn visit_goals<B>(
+    ctx: &Context,
+    term: &Term,
+    seen: &mut HashSet<usize>,
+    visit: &mut impl FnMut(ProofGoal) -> ControlFlow<B>,
+) -> ControlFlow<B> {
     match term {
-        Goal(id, ty) => first_goal(ctx, ty).or_else(|| {
-            Some(ProofGoal {
+        Goal(id, ty) if seen.insert(*id) => {
+            visit_goals(ctx, ty, seen, visit)?;
+            visit(ProofGoal {
                 id: *id,
                 context: ctx.clone(),
                 ty: ty.clone(),
             })
-        }),
-        Pi(name, a, b) | Func(name, a, b) => {
-            first_goal(ctx, a).or_else(|| first_goal(&ctx.bind(name, a), b))
         }
-        _ => term.children().find_map(|child| first_goal(ctx, child)),
+        Goal(..) => ControlFlow::Continue(()),
+        Pi(name, a, b) | Func(name, a, b) => {
+            visit_goals(ctx, a, seen, visit)?;
+            if name == "_" {
+                visit_goals(ctx, b, seen, visit)
+            } else {
+                visit_goals(&ctx.bind(name, a), b, seen, visit)
+            }
+        }
+        _ => {
+            for child in term.children() {
+                visit_goals(ctx, child, seen, visit)?;
+            }
+            ControlFlow::Continue(())
+        }
     }
 }
 
@@ -99,6 +135,7 @@ fn elaborate_tactic(goal: &ProofGoal, tactic: &Tactic, next_id: &mut usize) -> R
         Tactic::Simpl => Goal(goal.id, reduce(ctx, ty.clone())?).into(),
         Tactic::Step => Goal(goal.id, beta_step(ctx, ty)?.unwrap_or_else(|| ty.clone())).into(),
         Tactic::Induction(name) => induction_tactic(ctx, name, ty, next_id)?,
+        Tactic::Rewrite(name, lemma) => rewrite_tactic(ctx, name, lemma, ty, next_id)?,
     };
     Ok(next)
 }

@@ -1,6 +1,8 @@
+mod abstraction;
 mod file;
 mod induction;
 mod resolve;
+mod rewrite;
 mod tactic;
 mod unification;
 

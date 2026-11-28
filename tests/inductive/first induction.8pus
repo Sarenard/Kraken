@@ -29,16 +29,20 @@ Proof.
     apply refl.
 Qed.
 
+Theorem eq_transport : forall A : Type, forall x : A, forall y : A,
+    eq A x y -> forall P : A -> Type, P y -> P x.
+Proof.
+    intro A. intro x. intro y. intro p.
+    induction p.
+    intro B. intro z. intro P. intro h.
+    exact h.
+Qed.
+
 Theorem succ_congr : forall n : N, forall m : N, eq N n m -> eq N (Succ n) (Succ m).
 Proof.
-    exact (
-        fun (n : N) => fun (m : N) => fun (e : eq N n m) =>
-        eq_rec
-        (fun (A : Type) (x : A) (y : A) (i : eq A x y) => forall f : A -> N, eq N (f x) (f y))
-        (fun (A : Type) (x : A) => fun (f : A -> N) => refl N (f x))
-        N n m e
-        (fun (k : N) => Succ k)
-    ).
+    intro n. intro m. intro p.
+    rewrite p with eq_transport.
+    apply refl.
 Qed.
 
 Theorem add_n_zero : forall n : N, eq N (add n Zero) n.

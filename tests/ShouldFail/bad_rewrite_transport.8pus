@@ -1,0 +1,19 @@
+Inductive N : Type := | Zero : N.
+Inductive Same : N -> N -> Type :=
+    | same_refl : forall x : N, Same x x.
+
+Theorem forward_transport : forall x : N, forall y : N,
+    Same x y -> forall P : N -> Type, P x -> P y.
+Proof.
+    intro x. intro y. intro p.
+    induction p.
+    intro z. intro P. intro h.
+    exact h.
+Qed.
+
+Theorem bad_rewrite : forall x : N, forall y : N, Same x y -> Same x y.
+Proof.
+    intro x. intro y. intro p.
+    rewrite p with forward_transport.
+    apply same_refl.
+Qed.

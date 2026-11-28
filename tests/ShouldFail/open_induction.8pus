@@ -1,0 +1,17 @@
+Inductive N : Type := | Zero : N | Succ : N -> N | Other : N.
+
+Definition P : N -> Type := fun (n : N) => N.
+
+Theorem checked : P Zero.
+Proof.
+    exact Zero.
+Qed.
+
+Theorem pending : forall n : N, P n.
+Proof.
+    intro n.
+    induction n.
+    exact Zero.
+    intro k.
+    intro ih.
+Qed.
