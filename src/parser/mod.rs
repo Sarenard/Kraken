@@ -1,4 +1,3 @@
-mod lexer;
 #[path = "parser.rs"]
 mod parse;
 
